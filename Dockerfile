@@ -19,7 +19,9 @@ RUN du -shL ./node_modules/.pnpm/* | grep '[0-9]M.*' | grep 'linux-x64-gnu@' | a
 FROM base AS build
 
 ARG COMMIT_TAG
+ARG NEXT_PUBLIC_BASE_PATH
 ENV COMMIT_TAG=${COMMIT_TAG}
+ENV NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH}
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store CYPRESS_INSTALL_BINARY=0 pnpm install --frozen-lockfile
 
@@ -28,8 +30,10 @@ RUN pnpm build
 FROM dhi.io/node:22-alpine3.24-dev@sha256:31a9f092cdf2d7e2eddebf5d80494341daa7efe344f6f5aebce01a5b19ad9944
 ARG SOURCE_DATE_EPOCH
 ARG COMMIT_TAG
+ARG NEXT_PUBLIC_BASE_PATH
 ENV NODE_ENV=production
 ENV COMMIT_TAG=${COMMIT_TAG}
+ENV NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH}
 
 RUN apk add --no-cache tzdata && chown node:node /app
 

@@ -106,6 +106,14 @@ const loadLocaleData = (locale: AvailableLocale): Promise<any> => {
   }
 };
 
+const API_BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
+axios.interceptors.request.use((config) => {
+  if (config.url?.startsWith('/')) {
+    config.url = `${API_BASE}${config.url}`;
+  }
+  return config;
+});
+
 // Custom types so we can correctly type our GetInitialProps function
 // with our combined user prop
 // This is specific to _app.tsx. Other pages will not need to do this!
@@ -193,9 +201,9 @@ const CoreApp: Omit<NextAppComponentType, 'origGetInitialProps'> = ({
   return (
     <SWRConfig
       value={{
-        fetcher: (url) => axios.get(url).then((res) => res.data),
+        fetcher: async (url) => axios.get(url).then((res) => res.data),
         fallback: {
-          '/api/v1/auth/me': user,
+          [`${API_BASE}/api/v1/auth/me`]: user,
         },
       }}
     >
@@ -271,7 +279,7 @@ CoreApp.getInitialProps = async (initialProps) => {
   if (ctx.res) {
     // Check if app is initialized and redirect if necessary
     const response = await axios.get<PublicSettingsResponse>(
-      `http://${getHostAndPort()}/api/v1/settings/public`
+      `http://${getHostAndPort()}${API_BASE}/api/v1/settings/public`
     );
 
     currentSettings = response.data;
@@ -281,7 +289,7 @@ CoreApp.getInitialProps = async (initialProps) => {
     if (!initialized) {
       if (!router.pathname.match(/(setup|login\/plex)/)) {
         ctx.res.writeHead(307, {
-          Location: '/setup',
+          Location: `${API_BASE}/setup`,
         });
         ctx.res.end();
       }
@@ -289,7 +297,7 @@ CoreApp.getInitialProps = async (initialProps) => {
       try {
         // Attempt to get the user by running a request to the local api
         const response = await axios.get<User>(
-          `http://${getHostAndPort()}/api/v1/auth/me`,
+          `http://${getHostAndPort()}${API_BASE}/api/v1/auth/me`,
           {
             headers:
               ctx.req && ctx.req.headers.cookie
@@ -301,7 +309,7 @@ CoreApp.getInitialProps = async (initialProps) => {
 
         if (router.pathname.match(/(setup|login)/)) {
           ctx.res.writeHead(307, {
-            Location: '/',
+            Location: `/`,
           });
           ctx.res.end();
         }
@@ -311,7 +319,7 @@ CoreApp.getInitialProps = async (initialProps) => {
         // before anything actually renders
         if (!router.pathname.match(/(login|setup|resetpassword)/)) {
           ctx.res.writeHead(307, {
-            Location: '/login',
+            Location: `${API_BASE}/login`,
           });
           ctx.res.end();
         }
